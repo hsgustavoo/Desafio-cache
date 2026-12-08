@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Arquitetura de API REST com Cache em Memória & JWT | Gustavo Henrique (hsgustavoo)</title>
+  <style>
+:root {
+  --floresta: #0F2E2A;
+  --esmeralda: #1F6F5C;
+  --champagne: #C8A86B;
+  --marfim: #F6F1E7;
+  --bg: #F8F5F0;
+  --texto: #263631;
+  --linha: #DDD5C7;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font: 15px/1.6 'Inter', 'Segoe UI', system-ui, sans-serif; color: var(--texto); background: var(--bg); }
+a { color: var(--esmeralda); }
+.topbar { background: var(--floresta); color: var(--marfim); padding: 14px 24px; border-bottom: 2px solid var(--champagne); }
+.topbar-in { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; }
+.badge-hs { width: 30px; height: 30px; border-radius: 8px; background: var(--esmeralda); color: #fff; display: grid; place-items: center; font-size: 13px; border: 1px solid var(--champagne); }
+.nav-links { display: flex; gap: 14px; font-size: 13.5px; }
+.nav-links a { color: var(--marfim); text-decoration: none; opacity: .9; }
+.nav-links a:hover { color: var(--champagne); opacity: 1; }
+.hero { background: linear-gradient(135deg, #0B221F 0%, #0F2E2A 60%, #164038 100%); color: #fff; padding: 44px 24px; }
+.wrap { max-width: 1100px; margin: 0 auto; }
+.eyebrow { color: var(--champagne); text-transform: uppercase; letter-spacing: 1.6px; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.hero h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin-bottom: 12px; }
+.hero p { max-width: 740px; color: #D7E1DD; font-size: 16px; }
+.pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.pill { background: rgba(31,111,92,.35); border: 1px solid rgba(200,168,107,.45); color: var(--marfim); padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+main { padding: 32px 24px 56px; }
+.card { background: #fff; border: 1px solid var(--linha); border-radius: 16px; padding: 22px; margin-bottom: 20px; box-shadow: 0 6px 20px rgba(15,46,42,.05); }
+.card h2 { color: var(--floresta); font-size: 19px; margin-bottom: 12px; }
+.card h3 { color: var(--floresta); font-size: 16px; margin-bottom: 8px; }
+.po-box { background: var(--marfim); border-left: 4px solid var(--champagne); border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; }
+.po-box strong { color: var(--floresta); }
+.btn { background: var(--esmeralda); color: #fff; border: 0; border-radius: 999px; padding: 10px 20px; font: 600 14px inherit; cursor: pointer; transition: .2s; text-decoration: none; display: inline-block; }
+.btn:hover { background: var(--floresta); transform: translateY(-1px); }
+.btn.alt { background: var(--champagne); color: var(--floresta); }
+.btn.gh { background: #fff; color: var(--floresta); border: 1px solid var(--linha); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.kpi { background: var(--floresta); color: #fff; border-radius: 14px; padding: 18px; border: 1px solid rgba(200,168,107,.35); }
+.kpi b { display: block; font-size: 26px; color: var(--champagne); margin-top: 4px; }
+.kpi span { font-size: 12.5px; color: #D5E0DC; }
+input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; font: 14px inherit; background: #fff; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--linha); text-align: left; }
+th { background: var(--marfim); color: var(--floresta); font-weight: 700; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--marfim); color: var(--esmeralda); }
+.tag.hit { background: #DFF5EC; color: #115E48; }
+.tag.miss { background: #FBE9D7; color: #8A4A0F; }
+footer { text-align: center; padding: 24px; color: #5A6B65; font-size: 13px; border-top: 1px solid var(--linha); background: var(--marfim); }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="https://www.hsgustavoo.com.br" target="_blank" rel="noopener">
+        <span class="badge-hs">hs.</span> Gustavo Henrique · Vitrine de Projetos
+      </a>
+      <nav class="nav-links">
+        <a href="https://github.com/hsgustavoo/Desafio-cache" target="_blank" rel="noopener">Ver Repositório</a>
+        <a href="https://www.hsgustavoo.com.br/portfolio.html" target="_blank" rel="noopener">Portfólio Oficial</a>
+        <a href="https://www.linkedin.com/in/hsgustavoo/" target="_blank" rel="noopener">LinkedIn</a>
+      </nav>
+    </div>
+  </header>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Performance, Governança & Arquitetura Backend · ADS UNILAVRAS</div>
+      <h1>Arquitetura de API REST com Cache em Memória & JWT</h1>
+      <p>Projeto acadêmico estruturado em camadas (Routes → Controllers → Services → Models) com autenticação JWT, logging de requisições e camada de cache TTL de 30s.</p>
+      <div class="pills"><span class="pill">Arquitetura em Camadas</span><span class="pill">Estratégia de Cache (TTL)</span><span class="pill">Autenticação JWT</span><span class="pill">Testes Automatizados</span></div>
+    </div>
+  </section>
+  <main>
+    <div class="wrap">
+      <div class="po-box"><strong>Meu papel neste projeto:</strong> Atuei na concepção da arquitetura funcional (regras de autenticação, expiração de cache e invalidação em escrita, fluxos de Clientes/Produtos/Usuários), apoiando na organização das camadas e conduzindo o desenvolvimento com colegas da graduação e apoio de IA.</div>
+      
+<div class="grid-4" style="margin-bottom:20px">
+  <div class="kpi"><span>TTL do Cache</span><b id="dc-ttl">30s</b></div>
+  <div class="kpi"><span>Cache HITs</span><b id="dc-hits">0</b></div>
+  <div class="kpi"><span>Cache MISSes</span><b id="dc-misses">0</b></div>
+  <div class="kpi"><span>Status em Memória</span><b id="dc-state">Vazio</b></div>
+</div>
+<div class="card">
+  <h2>Simulador Interativo — API REST + Node-Cache (TTL 30s)</h2>
+  <p style="margin-bottom:14px;font-size:14px">Teste exatamente o comportamento arquitetado em <code>configs/cache.js</code> e <code>routes/clientesRoutes.js</code>: a 1ª leitura consulta o MySQL (<strong>MISS ~120ms</strong>), leituras seguintes dentro de 30s retornam instantaneamente do cache (<strong>HIT ~2ms</strong>) e qualquer escrita invalida o cache automaticamente.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+    <button class="btn" id="dc-get">GET /clientes (Consultar)</button>
+    <button class="btn alt" id="dc-post">POST /clientes (Criar + Invalidar Cache)</button>
+    <button class="btn gh" id="dc-flush">Limpar Cache Manualmente</button>
+  </div>
+  <div id="dc-log" style="background:#0F2E2A;color:#F6F1E7;border-radius:12px;padding:16px;font:13px/1.7 Consolas,monospace;min-height:150px"></div>
+</div>
+
+    </div>
+  </main>
+  <footer>
+    Projeto arquitetado por <strong>Gustavo Henrique Silva (hsgustavoo)</strong> ·
+    <a href="https://www.hsgustavoo.com.br" target="_blank" rel="noopener">hsgustavoo.com.br</a> ·
+    <a href="https://github.com/hsgustavoo/Desafio-cache" target="_blank" rel="noopener">github.com/hsgustavoo/Desafio-cache</a>
+  </footer>
+  <script>
+let cached = false, expiresAt = 0, hits = 0, misses = 0, count = 3;
+const logEl = document.getElementById("dc-log");
+function addLog(msg) {
+  const t = new Date().toLocaleTimeString("pt-BR");
+  logEl.innerHTML = `<div>[${t}] ${msg}</div>` + logEl.innerHTML;
+}
+function refreshDC() {
+  const rem = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+  if (rem === 0) cached = false;
+  document.getElementById("dc-hits").textContent = hits;
+  document.getElementById("dc-misses").textContent = misses;
+  document.getElementById("dc-state").textContent = cached ? `Ativo (${rem}s)` : "Expirado/Vazio";
+}
+setInterval(refreshDC, 500);
+document.getElementById("dc-get").onclick = () => {
+  if (cached && Date.now() < expiresAt) {
+    hits++;
+    addLog('<span style="color:#7CE6B8">CACHE HIT</span> · GET /clientes → 200 OK (2ms via Node-Cache · ' + count + ' clientes)');
+  } else {
+    misses++;
+    cached = true;
+    expiresAt = Date.now() + 30000;
+    addLog('<span style="color:#F5C27B">CACHE MISS</span> · GET /clientes → consulta MySQL (124ms) → armazenado em cache por 30s (' + count + ' clientes)');
+  }
+  refreshDC();
+};
+document.getElementById("dc-post").onclick = () => {
+  count++;
+  cached = false;
+  expiresAt = 0;
+  addLog('<span style="color:#E8D2A2">WRITE + INVALIDATE</span> · POST /clientes → 201 Created → cache invalidado para garantir consistência');
+  refreshDC();
+};
+document.getElementById("dc-flush").onclick = () => {
+  cached = false;
+  expiresAt = 0;
+  addLog('Cache limpo manualmente.');
+  refreshDC();
+};
+addLog('Simulador pronto. Clique em GET /clientes duas vezes seguidas para ver MISS → HIT.');
+</script>
+</body>
+</html>
